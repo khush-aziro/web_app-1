@@ -1,0 +1,32 @@
+{
+  "name": "dojo-website-tests",
+  "version": "1.0.0",
+  "description": "Test suite for Dojo 1.4.0 website with Backbone.js todo application",
+  "scripts": {
+    "test": "playwright test --project=chromium --config=config/playwright.config.js",
+    "test:unit": "echo 'Opening unit tests in browser...' && open tests/unit/test-suite.html || xdg-open tests/unit/test-suite.html || start tests/unit/test-suite.html",
+    "test:e2e": "playwright test --config=config/playwright.config.js",
+    "test:headed": "playwright test --headed --config=config/playwright.config.js",
+    "test:ui": "playwright test --ui --config=config/playwright.config.js",
+    "test:debug": "playwright test --debug --config=config/playwright.config.js",
+    "test:visual": "playwright test --update-snapshots --config=config/playwright.config.js",
+    "test:report": "playwright show-report",
+    "serve": "npx http-server . -p 8000 -c-1 -s"
+  },
+  "keywords": [
+    "dojo",
+    "testing",
+    "migration",
+    "e2e",
+    "unit-tests"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
