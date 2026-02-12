@@ -24,53 +24,90 @@ define(['backbone', 'underscore', 'core/BaseView'], function(Backbone, _, BaseVi
                 this.listenTo(this.collection, 'add remove change reset', this.render);
             },
             
-            // VULNERABILITY: Using innerHTML with unsanitized data - CVE-2020-5258
+            // Enhanced render with Underscore.js template iteration
             render: function() {
                 if (this.collection.isEmpty()) {
                     this.$el.html('<div class="table-container-todo"><div class="empty-state"><p>No todos yet. Create one to get started!</p></div></div>');
                     return this;
                 }
                 
-                var html = '<div class="table-container-todo">';
-                html += '<h2>My Todos</h2>';
-                html += '<div class="table-wrapper">';
-                html += '<table class="todo-table">';
-                html += '<thead>';
-                html += '  <tr>';
-                html += '    <th>ID</th>';
-                html += '    <th>Title</th>';
-                html += '    <th>Description</th>';
-                html += '    <th>Status</th>';
-                html += '    <th>Priority</th>';
-                html += '    <th>Due Date</th>';
-                html += '    <th>Actions</th>';
-                html += '  </tr>';
-                html += '</thead>';
-                html += '<tbody>';
+                // Get quick stats to display
+                var quickStats = this.getQuickStats();
                 
-                this.collection.each(function(todo) {
-                    // VULNERABILITY: Direct string concatenation with user data
-                    html += '<tr class="todo-row" data-id="' + todo.get('id') + '">';
-                    html += '  <td>' + todo.get('id') + '</td>';
-                    html += '  <td class="todo-title">' + todo.get('title') + '</td>';  // XSS vulnerability
-                    html += '  <td class="todo-description">' + todo.get('description') + '</td>';  // XSS vulnerability
-                    html += '  <td>' + todo.getStatusBadge() + '</td>';  // Returns HTML - XSS
-                    html += '  <td>' + todo.getPriorityBadge() + '</td>';  // Returns HTML - XSS
-                    html += '  <td>' + todo.getDueDateDisplay() + '</td>';  // Returns HTML - XSS
-                    html += '  <td class="action-buttons">';
-                    html += '    <button class="toggle-status-btn btn-toggle">Toggle</button>';
-                    html += '    <button class="delete-todo-btn btn-delete">Delete</button>';
-                    html += '  </td>';
-                    html += '</tr>';
-                });
+                // Define template using Underscore template with _.each iteration
+                var template = [
+                    '<div class="table-container-todo">',
+                    '  <div class="list-header">',
+                    '    <h2>My Todos (<%= stats.total %> total, <%= stats.completed %> completed)</h2>',
+                    '  </div>',
+                    '  <div class="table-wrapper">',
+                    '    <table class="todo-table">',
+                    '      <thead>',
+                    '        <tr>',
+                    '          <th>ID</th>',
+                    '          <th>Title</th>',
+                    '          <th>Description</th>',
+                    '          <th>Status</th>',
+                    '          <th>Priority</th>',
+                    '          <th>Due Date</th>',
+                    '          <th>Actions</th>',
+                    '        </tr>',
+                    '      </thead>',
+                    '      <tbody>',
+                    '        <% _.each(todos, function(todo) { %>',
+                    '          <tr class="todo-row" data-id="<%= todo.id %>">',
+                    '            <td><%= todo.id %></td>',
+                    '            <td class="todo-title"><%= _.escape(todo.title) %></td>',
+                    '            <td class="todo-description"><%= _.escape(todo.description) %></td>',
+                    '            <td>',
+                    '              <% if (todo.status === "Completed") { %>',
+                    '                <span class="status-badge status-completed">Completed</span>',
+                    '              <% } else if (todo.status === "In Progress") { %>',
+                    '                <span class="status-badge status-in-progress">In Progress</span>',
+                    '              <% } else { %>',
+                    '                <span class="status-badge status-pending">Pending</span>',
+                    '              <% } %>',
+                    '            </td>',
+                    '            <td>',
+                    '              <% if (todo.priority === "High") { %>',
+                    '                <span class="priority-badge priority-high">High</span>',
+                    '              <% } else if (todo.priority === "Medium") { %>',
+                    '                <span class="priority-badge priority-medium">Medium</span>',
+                    '              <% } else { %>',
+                    '                <span class="priority-badge priority-low">Low</span>',
+                    '              <% } %>',
+                    '            </td>',
+                    '            <td><%= todo.dueDate %></td>',
+                    '            <td class="action-buttons">',
+                    '              <button class="toggle-status-btn btn-toggle">Toggle</button>',
+                    '              <button class="delete-todo-btn btn-delete">Delete</button>',
+                    '            </td>',
+                    '          </tr>',
+                    '        <% }); %>',
+                    '      </tbody>',
+                    '    </table>',
+                    '  </div>',
+                    '</div>'
+                ].join('\n');
                 
-                html += '</tbody>';
-                html += '</table>';
-                html += '</div>'; // close table-wrapper
-                html += '</div>'; // close table-container-todo
+                // Prepare data for template with _.map transformation
+                var templateData = {
+                    stats: quickStats.stats,
+                    todos: this.collection.map(function(todo) {
+                        return {
+                            id: todo.get('id'),
+                            title: todo.get('title'),
+                            description: todo.get('description'),
+                            status: todo.get('status'),
+                            priority: todo.get('priority'),
+                            dueDate: todo.getFormattedDueDate()
+                        };
+                    })
+                };
                 
-                // VULNERABILITY: innerHTML injection - DOM-based XSS
-                this.$el.html(html);
+                // Compile and render template with _.template
+                var compiled = _.template(template);
+                this.$el.html(compiled(templateData));
                 
                 return this;
             },
@@ -102,7 +139,54 @@ define(['backbone', 'underscore', 'core/BaseView'], function(Backbone, _, BaseVi
             onEditTodo: function(e) {
                 var todoId = $(e.currentTarget).closest('.todo-row').data('id');
                 Backbone.history.navigate('edit/' + todoId, { trigger: true });
-            }
+            },
+            
+            // Additional methods using Underscore.js data transformation
+            
+            // Get quick stats summary using collection methods
+            getQuickStats: function() {
+                var stats = this.collection.getStats();
+                var countByPriority = this.collection.countByPriority();
+                
+                return {
+                    stats: stats,
+                    countByPriority: countByPriority
+                };
+            },
+            
+            // Display filtered view by priority
+            filterByPriority: function(priority) {
+                // Validate using _.contains
+                if (!_.contains(['Low', 'Medium', 'High'], priority)) {
+                    console.error('Invalid priority');
+                    return;
+                }
+                
+                var filtered = this.collection.filterByPriority(priority);
+                var filteredCollection = new todo.collections.Todos(filtered);
+                
+                // Create temporary view with filtered collection
+                var filteredView = new todo.views.TodoListView({
+                    collection: filteredCollection
+                });
+                
+                filteredView.render();
+                console.log('Filtered by priority:', priority, 'Found:', filtered.length);
+            },
+            
+            // Sort and re-render using collection sort methods
+            sortByPriority: function() {
+                var sorted = this.collection.sortByPriority();
+                this.collection.reset(sorted);
+                console.log('Sorted by priority');
+            },
+            
+            sortByDueDate: function() {
+                var sorted = this.collection.sortByDueDate();
+                this.collection.reset(sorted);
+                console.log('Sorted by due date');
+            },
+            
         });
     
     todo.views.TodoListView = TodoListView;

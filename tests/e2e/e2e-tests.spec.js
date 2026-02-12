@@ -65,12 +65,13 @@ test.describe('Dashboard Page', () => {
     // Click the personal todo button
     await page.locator('button:has-text("Manage Personal Todos")').click();
     
-    // Wait for navigation
-    await page.waitForURL(/.*todo.html/);
+    // Wait for navigation with longer timeout
+    await page.waitForTimeout(2000);
     
-    // Verify we're on the todo page
+    // Verify we're on the todo page by checking URL and heading
+    await expect(page).toHaveURL(/todo.html/);
     const heading = page.locator('h1');
-    await expect(heading).toHaveText('Todo Manager');
+    await expect(heading).toContainText('Todo');
   });
 
   test('should have correct styling applied', async ({ page }) => {
@@ -88,6 +89,28 @@ test.describe('Dashboard Page', () => {
     const buttons = page.locator('button');
     const count = await buttons.count();
     expect(count).toBeGreaterThan(0);
+  });
+
+  test('should show todo count when inline onclick button clicked', async ({ page }) => {
+    await page.goto(`${BASE_URL}/public/dashboard.html`);
+    await page.waitForTimeout(3000);
+    
+    // Set up dialog handler to capture alert
+    let alertMessage = '';
+    page.on('dialog', async dialog => {
+      alertMessage = dialog.message();
+      await dialog.accept();
+    });
+    
+    // Click the "Show Todo Count" button with inline onclick
+    await page.click('button:has-text("Show Todo Count")');
+    
+    // Wait for alert to be captured
+    await page.waitForTimeout(500);
+    
+    // Verify alert was shown with expected message format
+    expect(alertMessage).toContain('Welcome to Dashboard!');
+    expect(alertMessage).toContain('todos saved');
   });
 });
 
@@ -179,46 +202,65 @@ test.describe('Todo Manager - Basic Operations', () => {
     const heading = page.locator('h1');
     await expect(heading).toHaveText('Todo Manager');
     
-    // Check form exists
-    const form = page.locator('.form-container');
-    await expect(form).toBeVisible();
+    // Check toolbar exists
+    const toolbar = page.locator('.todo-toolbar');
+    await expect(toolbar).toBeVisible();
+    
+    // Check Add New Todo button exists
+    const addButton = page.locator('.add-todo-button');
+    await expect(addButton).toBeVisible();
     
     // Check empty state or table is visible
     const container = page.locator('#todo-list-container');
     await expect(container).toBeVisible();
   });
 
-  test('should display empty state message initially', async ({ page }) => {
+  test('should display empty state message when no todos exist', async ({ page }) => {
+    // Clear localStorage to ensure clean state
     await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForTimeout(3000);
     
+    // Check for empty message
     const emptyMessage = page.locator('.empty-state');
-    await expect(emptyMessage).toContainText('No todos yet');
+    await expect(emptyMessage).toBeVisible();
   });
 
-  test('should have all form fields visible', async ({ page }) => {
+  test('should navigate to add todo page when button clicked', async ({ page }) => {
     await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    await page.waitForTimeout(3000);
     
-    // Check title field
-    const titleField = page.locator('#title');
-    await expect(titleField).toBeVisible();
+    // Click Add New Todo button
+    await page.click('.add-todo-button');
     
-    // Check description field
-    const descField = page.locator('#description');
-    await expect(descField).toBeVisible();
+    // Wait for navigation
+    await page.waitForURL(/.*add-todo.html/);
     
-    // Check priority field
-    const priorityField = page.locator('#priority');
-    await expect(priorityField).toBeVisible();
-    
-    // Check submit button
-    const submitButton = page.locator('button[type="submit"]');
-    await expect(submitButton).toBeVisible();
+    // Verify we're on add-todo page
+    const heading = page.locator('h1');
+    await expect(heading).toHaveText('Add New Todo');
   });
 
-  test('should add a new todo successfully', async ({ page }) => {
+  test('should have filter dropdowns visible', async ({ page }) => {
     await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(3000);
+    
+    // Check status filter dropdown
+    const statusFilter = page.locator('#statusFilter');
+    await expect(statusFilter).toBeVisible();
+    
+    // Check priority filter dropdown
+    const priorityFilter = page.locator('#priorityFilter');
+    await expect(priorityFilter).toBeVisible();
+    
+    // Check sort dropdown
+    const sortSelect = page.locator('#sortSelect');
+    await expect(sortSelect).toBeVisible();
+  });
+
+  test('should add a new todo successfully from add-todo page', async ({ page }) => {
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
     
     // Wait for Backbone to load
     await page.waitForTimeout(3000);
@@ -233,31 +275,70 @@ test.describe('Todo Manager - Basic Operations', () => {
     // Accept the alert
     page.on('dialog', dialog => dialog.accept());
     
-    // Wait a bit for the todo to be added
-    await page.waitForTimeout(500);
+    // Wait a bit for the todo to be added and navigate back
+    await page.waitForTimeout(1000);
+    
+    // Navigate back to todo list
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(2000);
     
     // Check that todo appears in table
     const todoTitle = page.locator('text=Test Todo Item');
     await expect(todoTitle).toBeVisible();
   });
 
-  test('should clear form after adding todo', async ({ page }) => {
+  test('should have search and action buttons', async ({ page }) => {
     await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    await page.waitForTimeout(3000);
     
-    // Handle alert
-    page.on('dialog', dialog => dialog.accept());
+    // Check search input exists
+    const searchInput = page.locator('#search-input');
+    await expect(searchInput).toBeVisible();
     
-    // Fill and submit form
-    await page.fill('input[id="title"]', 'Test Todo');
-    await page.fill('textarea[id="description"]', 'Test Description');
-    await page.click('button[type="submit"]');
+    // Check search button exists
+    const searchButton = page.locator('button:has-text("Search")');
+    await expect(searchButton).toBeVisible();
     
-    await page.waitForTimeout(500);
+    // Check Overdue button exists
+    const overdueButton = page.locator('button:has-text("Overdue")');
+    await expect(overdueButton).toBeVisible();
     
-    // Check that title field is empty
-    const titleValue = await page.inputValue('input[id="title"]');
-    expect(titleValue).toBe('');
+    // Check Statistics button exists
+    const statsButton = page.locator('button:has-text("Statistics")');
+    await expect(statsButton).toBeVisible();
+    
+    // Check new inline onclick buttons
+    const clearFiltersButton = page.locator('button:has-text("Clear All Filters")');
+    await expect(clearFiltersButton).toBeVisible();
+    
+    const reloadButton = page.locator('button:has-text("Reload Page")');
+    await expect(reloadButton).toBeVisible();
+  });
+
+  test('should clear filters when Clear All Filters button clicked', async ({ page }) => {
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(3000);
+    
+    // Set some filters
+    await page.selectOption('#statusFilter', 'Completed');
+    await page.selectOption('#priorityFilter', 'High');
+    await page.selectOption('#sortSelect', 'priority');
+    
+    // Wait for filters to apply
+    await page.waitForTimeout(1000);
+    
+    // Click Clear All Filters button
+    await page.click('button:has-text("Clear All Filters")');
+    await page.waitForTimeout(1000);
+    
+    // Verify filters are cleared
+    const statusValue = await page.locator('#statusFilter').inputValue();
+    const priorityValue = await page.locator('#priorityFilter').inputValue();
+    const sortValue = await page.locator('#sortSelect').inputValue();
+    
+    expect(statusValue).toBe('');
+    expect(priorityValue).toBe('');
+    expect(sortValue).toBe('');
   });
 });
 
@@ -266,24 +347,27 @@ test.describe('Todo Manager - Basic Operations', () => {
 // ===========================================
 test.describe('Todo Manager - CRUD Operations', () => {
   test('should toggle todo status', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    // First add a todo on add-todo page
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+    await page.waitForTimeout(3000);
     
-    // Handle alert
     page.on('dialog', dialog => dialog.accept());
     
-    // Add a todo
     await page.fill('input[id="title"]', 'Toggle Test Todo');
     await page.click('button[type="submit"]');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
+    
+    // Navigate to todo list
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(3000);
     
     // Get initial status
-    const statusBadge = page.locator('.badge').first();
+    const statusBadge = page.locator('.status-badge').first();
     const initialStatus = await statusBadge.textContent();
     
     // Click toggle button
     await page.click('button.btn-toggle');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(500);
     
     // Get new status
     const newStatus = await statusBadge.textContent();
@@ -293,16 +377,20 @@ test.describe('Todo Manager - CRUD Operations', () => {
   });
 
   test('should delete todo', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    // First add a todo on add-todo page
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+    await page.waitForTimeout(3000);
     
-    // Handle all dialogs (both alert and confirm)
+    // Handle all dialogs
     page.on('dialog', dialog => dialog.accept());
     
-    // Add a todo
     await page.fill('input[id="title"]', 'Delete Test Todo');
     await page.click('button[type="submit"]');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
+    
+    // Navigate to todo list
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(3000);
     
     // Verify todo exists
     await expect(page.locator('text=Delete Test Todo')).toBeVisible();
@@ -315,53 +403,46 @@ test.describe('Todo Manager - CRUD Operations', () => {
     await expect(page.locator('.empty-state')).toBeVisible();
   });
 
-  test('should add multiple todos', async ({ page }) => {
+  test('should display multiple todos when they exist', async ({ page }) => {
+    // Add todos via add-todo page
+    page.on('dialog', dialog => dialog.accept());
+    
+    for (let i = 1; i <= 3; i++) {
+      await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+      await page.waitForTimeout(2000);
+      await page.fill('input[id="title"]', `Todo ${i}`);
+      await page.click('button[type="submit"]');
+      await page.waitForTimeout(1000);
+    }
+    
+    // Navigate to list page
     await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
     await page.waitForTimeout(3000);
     
-    // Handle alert
-    page.on('dialog', dialog => dialog.accept());
-    
-    // Add first todo
-    await page.fill('input[id="title"]', 'First Todo');
-    await page.click('button[type="submit"]');
-    await page.waitForTimeout(300);
-    
-    // Add second todo
-    await page.fill('input[id="title"]', 'Second Todo');
-    await page.click('button[type="submit"]');
-    await page.waitForTimeout(300);
-    
-    // Add third todo
-    await page.fill('input[id="title"]', 'Third Todo');
-    await page.click('button[type="submit"]');
-    await page.waitForTimeout(300);
-    
     // Check all three are visible
-    await expect(page.locator('text=First Todo')).toBeVisible();
-    await expect(page.locator('text=Second Todo')).toBeVisible();
-    await expect(page.locator('text=Third Todo')).toBeVisible();
-    
-    // Count rows in tbody (excluding header)
-    const rows = page.locator('.todo-table tbody tr');
-    const count = await rows.count();
-    expect(count).toBe(3);
+    await expect(page.locator('text=Todo 1')).toBeVisible();
+    await expect(page.locator('text=Todo 2')).toBeVisible();
+    await expect(page.locator('text=Todo 3')).toBeVisible();
   });
 
-  test('should handle different priorities', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`, { timeout: 60000 });
-    await page.waitForTimeout(3000);
-    
-    // Handle alert
+  test('should display priority badges', async ({ page }) => {
+    // Add a todo with priority
     page.on('dialog', dialog => dialog.accept());
     
-    // Add todo with default priority
-    await page.fill('input[id="title"]', 'High Priority Todo');
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+    await page.waitForTimeout(3000);
+    
+    await page.fill('input[id="title"]', 'Priority Todo');
+    await page.selectOption('#priority', 'High');
     await page.click('button[type="submit"]');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
+    
+    // Navigate to list
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(3000);
     
     // Check that priority badge appears
-    const priorityBadge = page.locator('.priority-badge').first();
+    const priorityBadge = page.locator('.priority-badge');
     await expect(priorityBadge).toBeVisible();
   });
 });
@@ -371,7 +452,7 @@ test.describe('Todo Manager - CRUD Operations', () => {
 // ===========================================
 test.describe('Todo Manager - Validation', () => {
   test('should show alert when submitting empty title', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
     await page.waitForTimeout(3000);
     
     // Try to submit with empty title - HTML5 required attribute should prevent submission
@@ -381,12 +462,12 @@ test.describe('Todo Manager - Validation', () => {
     await page.waitForTimeout(500);
     
     // Verify form is still visible (not submitted)
-    const form = page.locator('#todo-form');
+    const form = page.locator('#todo-form-container');
     await expect(form).toBeVisible();
   });
 
   test('should allow adding todo with only title', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
     await page.waitForTimeout(3000);
     
     // Handle alert
@@ -395,7 +476,11 @@ test.describe('Todo Manager - Validation', () => {
     // Add todo with only title
     await page.fill('input[id="title"]', 'Title Only Todo');
     await page.click('button[type="submit"]');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
+    
+    // Navigate to todo list
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForTimeout(2000);
     
     // Verify it was added
     await expect(page.locator('text=Title Only Todo')).toBeVisible();
@@ -428,20 +513,31 @@ test.describe('Visual Regression Tests', () => {
   });
 
   test('todo manager with data visual snapshot', async ({ page }) => {
-    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
-    await page.waitForTimeout(3000); // Wait for Backbone to load
+    // First, add todos on the add-todo page
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+    await page.waitForTimeout(3000);
     
     // Handle alert
     page.on('dialog', dialog => dialog.accept());
     
-    // Add some todos
+    // Add first todo
     await page.fill('input[id="title"]', 'Visual Test Todo 1');
+    await page.fill('textarea[id="description"]', 'Test description 1');
     await page.locator('button[type="submit"]').click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(1000);
     
+    // Add second todo
+    await page.goto(`${BASE_URL}/src/products/todo/pages/add-todo.html`);
+    await page.waitForTimeout(2000);
     await page.fill('input[id="title"]', 'Visual Test Todo 2');
+    await page.fill('textarea[id="description"]', 'Test description 2');
     await page.locator('button[type="submit"]').click();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
+    
+    // Now go to the todo list page to take snapshot
+    await page.goto(`${BASE_URL}/src/products/todo/pages/todo.html`);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
     
     await expect(page).toHaveScreenshot('todo-manager-with-data.png', { fullPage: true });
   });

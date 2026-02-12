@@ -165,6 +165,99 @@ define(['backbone', 'underscore', 'core/BaseCollection'], function(Backbone, _, 
                     overdue: overdue,
                     completionRate: total > 0 ? Math.round((completed / total) * 100) : 0
                 };
+            },
+            
+            // Data Transformation methods using Underscore.js
+            
+            // Use _.pluck to extract all titles
+            getAllTitles: function() {
+                return this.pluck('title');
+            },
+            
+            // Use _.pluck to extract all IDs
+            getAllIds: function() {
+                return this.pluck('id');
+            },
+            
+            // Use _.groupBy to group todos by status
+            groupByStatus: function() {
+                return this.groupBy('status');
+            },
+            
+            // Use _.groupBy to group todos by priority
+            groupByPriority: function() {
+                return this.groupBy('priority');
+            },
+            
+            // Use _.countBy to count todos by status
+            countByStatus: function() {
+                return this.countBy('status');
+            },
+            
+            // Use _.countBy to count todos by priority
+            countByPriority: function() {
+                return this.countBy('priority');
+            },
+            
+            // Use _.indexBy to create a lookup map by ID
+            indexById: function() {
+                return this.indexBy('id');
+            },
+            
+            // Use _.map to transform todos into summary objects
+            getSummaries: function() {
+                return this.map(function(todo) {
+                    return {
+                        id: todo.get('id'),
+                        title: todo.get('title'),
+                        status: todo.get('status'),
+                        isOverdue: todo.isOverdue()
+                    };
+                });
+            },
+            
+            // Use _.partition to split todos into completed and incomplete
+            partitionByCompletion: function() {
+                return _.partition(this.models, function(todo) {
+                    return todo.isCompleted();
+                });
+            },
+            
+            // Use _.reduce to calculate total todos by priority weight
+            calculatePriorityScore: function() {
+                var priorityWeights = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                return this.reduce(function(score, todo) {
+                    var priority = todo.get('priority');
+                    return score + (priorityWeights[priority] || 0);
+                }, 0);
+            },
+            
+            // Use _.filter and _.map together for transformation
+            getHighPriorityTitles: function() {
+                return _(this.filter(function(todo) {
+                    return todo.get('priority') === 'High';
+                })).pluck('title');
+            },
+            
+            // Use _.chain for complex transformations
+            getCompletedTodosByPriority: function() {
+                return _.chain(this.models)
+                    .filter(function(todo) {
+                        return todo.isCompleted();
+                    })
+                    .groupBy(function(todo) {
+                        return todo.get('priority');
+                    })
+                    .value();
+            },
+            
+            // Use _.sortBy with custom comparator
+            sortByMultipleCriteria: function() {
+                return _.sortBy(this.models, function(todo) {
+                    var priorityOrder = { 'High': 1, 'Medium': 2, 'Low': 3 };
+                    var statusOrder = { 'In Progress': 1, 'Pending': 2, 'Completed': 3 };
+                    return [statusOrder[todo.get('status')], priorityOrder[todo.get('priority')]];
+                });
             }
         });
     

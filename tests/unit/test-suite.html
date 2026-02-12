@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Dojo 1.14.1 Website - Test Suite</title>
+    <title>Dojo 1.04 Website - Test Suite</title>
     <link rel="stylesheet" href="https://code.jquery.com/qunit/qunit-2.19.4.css">
     <style>
         body {
@@ -26,11 +26,11 @@
 </head>
 <body>
     <div id="test-info">
-        <h2>Dojo 1.14.1 Website Test Suite</h2>
-        <div class="info-item"><strong>Purpose:</strong> Post-migration tests for Dojo 1.14.1</div>
+        <h2>Dojo 1.04 Website Test Suite</h2>
+        <div class="info-item"><strong>Purpose:</strong> Pre-migration baseline tests for Dojo migration</div>
         <div class="info-item"><strong>Framework:</strong> QUnit</div>
         <div class="info-item"><strong>Coverage:</strong> Todo module</div>
-        <div class="info-item"><strong>Note:</strong> Tests verify Dojo 1.14.1 AMD migration</div>
+        <div class="info-item"><strong>Note:</strong> Run these tests before and after migration to ensure no regressions</div>
     </div>
     
     <div id="qunit"></div>
@@ -39,19 +39,9 @@
         <div id="test-container"></div>
     </div>
     
-    <script>
-        var dojoConfig = {
-            async: true,
-            parseOnLoad: true,
-            packages: [
-                { name: 'dojo', location: 'https://ajax.googleapis.com/ajax/libs/dojo/1.14.1/dojo' },
-                { name: 'dijit', location: 'https://ajax.googleapis.com/ajax/libs/dojo/1.14.1/dijit' },
-                { name: 'dojox', location: 'https://ajax.googleapis.com/ajax/libs/dojo/1.14.1/dojox' }
-            ]
-        };
-    </script>
     <script src="https://code.jquery.com/qunit/qunit-2.19.4.js"></script>
-    <script src="https://ajax.googleapis.com/ajax/libs/dojo/1.14.1/dojo/dojo.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/dojo/1.4.0/dojo/dojo.xd.js" 
+            djConfig="parseOnLoad: true"></script>
     
     <script src="unit-tests.js"></script>
 </body>

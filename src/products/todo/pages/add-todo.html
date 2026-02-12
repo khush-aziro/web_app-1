@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Todo - Backbone Todo App</title>
+    
+    <!-- External libraries from CDN -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/underscore.js/1.13.6/underscore-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/backbone.js/1.4.1/backbone-min.js"></script>
+    
+    <!-- RequireJS for module loading -->
+    <script src="/public/lib/require.js"></script>
+    
+    <!-- Dojo Toolkit -->
+    <script src="https://ajax.googleapis.com/ajax/libs/dojo/1.4.0/dojo/dojo.xd.js" djConfig="parseOnLoad: true"></script>
+    
+    <!-- Import shared styles -->
+    <link rel="stylesheet" href="/src/shared/styles/styles.css">
+    <link rel="stylesheet" href="/src/shared/styles/shared-components.css">
+    
+    <!-- Import product-specific styles -->
+    <link rel="stylesheet" href="../styles/todo-styles.css">
+    
+    <script>
+        // RequireJS configuration
+        requirejs.config({
+            baseUrl: '/src/products/todo',
+            paths: {
+                'jquery': 'https://code.jquery.com/jquery-3.6.0.min',
+                'underscore': 'https://cdnjs.cloudflare.com/ajax/libs/underscore.js/1.13.6/underscore-min',
+                'backbone': 'https://cdnjs.cloudflare.com/ajax/libs/backbone.js/1.4.1/backbone-min'
+            },
+            shim: {
+                'underscore': {
+                    exports: '_'
+                },
+                'backbone': {
+                    deps: ['underscore', 'jquery'],
+                    exports: 'Backbone'
+                }
+            }
+        });
+        
+        // Initialize namespace
+        window.todo = window.todo || {
+            models: {},
+            collections: {},
+            views: {},
+            routers: {},
+            core: {}
+        };
+        
+        // Load and initialize the app
+        dojo.require('dojo.parser');
+        
+        dojo.addOnLoad(function() {
+            dojo.parser.parse();
+            console.log('Dojo loaded, initializing add todo form...');
+            
+            // Load Backbone modules using RequireJS
+            require([
+                'core/BaseModel',
+                'core/BaseView',
+                'core/BaseCollection',
+                'models/Todo',
+                'collections/Todos',
+                'views/TodoFormView'
+            ], function() {
+                console.log('Backbone modules loaded');
+                
+                // Initialize the form view
+                var formView = new todo.views.TodoFormView({
+                    el: '#todo-form-container',
+                    collection: new todo.collections.Todos()
+                });
+                formView.render();
+                
+                console.log('Add todo form initialized');
+            });
+        });
+        
+        // Make functions global for onclick handlers
+        function goBack() {
+            window.location.href = '/src/products/todo/pages/todo.html';
+        }
+        
+        function goToDashboard() {
+            window.location.href = '/public/dashboard.html';
+        }
+    </script>
+</head>
+<body>
+    <div id="container">
+        <div class="page-header">
+            <h1>Add New Todo</h1>
+        </div>
+        
+        <div class="content-section">
+            <div class="action-buttons">
+                <button onclick="goBack()" class="back-button">
+                    ← Back to Todos
+                </button>
+                <button onclick="goToDashboard()" class="back-button">
+                    🏠 Dashboard
+                </button>
+            </div>
+            
+            <div class="form-container">
+                <!-- Backbone form view will be rendered here -->
+                <div id="todo-form-container"></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

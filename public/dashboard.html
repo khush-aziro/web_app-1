@@ -50,6 +50,11 @@
                         DashboardController.navigateToContents();
                     </script>
                 </button>
+                
+                <button onclick="alert('Welcome to Dashboard! You have ' + (localStorage.getItem('todos') ? JSON.parse(localStorage.getItem('todos')).length : 0) + ' todos saved.');" 
+                        class="nav-button" style="margin-top: 10px;">
+                    ℹ️ Show Todo Count
+                </button>
             </div>
             
             <div class="dashboard-card">

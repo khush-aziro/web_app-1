@@ -89,14 +89,14 @@ define(['backbone', 'underscore', 'core/BaseView'], function(Backbone, _, BaseVi
                 return this;
             },
             
-            // VULNERABILITY: No input validation or sanitization
+            // Enhanced onSubmit with Underscore.js validation
             onSubmit: function(e) {
                 e.preventDefault();
                 
-                // VULNERABILITY: Raw user input without validation
+                // Get form values with _.escape for basic sanitization
                 var formData = {
-                    title: this.$('#title').val(),  // No XSS protection
-                    description: this.$('#description').val(),  // No XSS protection
+                    title: _.escape(this.$('#title').val()),
+                    description: _.escape(this.$('#description').val()),
                     status: this.$('#status').val(),
                     priority: this.$('#priority').val(),
                     dueDate: this.$('#dueDate').val() || null
@@ -107,8 +107,27 @@ define(['backbone', 'underscore', 'core/BaseView'], function(Backbone, _, BaseVi
                     formData.id = new Date().getTime(); // Use timestamp as ID
                 }
                 
-                // VULNERABILITY: No validation on form data
-                this.model.set(formData);
+                // Use model validation (which now uses Underscore.js)
+                var validationErrors = this.model.validate(formData);
+                
+                if (validationErrors) {
+                    // Display validation errors using _.map and _.keys
+                    var errorMessages = _.map(_.keys(validationErrors), function(key) {
+                        return key + ': ' + validationErrors[key];
+                    });
+                    
+                    alert('Validation failed:\n' + errorMessages.join('\n'));
+                    return;
+                }
+                
+                // Set validated data
+                this.model.set(formData, {validate: true});
+                
+                // Check if model passed validation
+                if (this.model.validationError) {
+                    alert('Validation failed: ' + JSON.stringify(this.model.validationError));
+                    return;
+                }
                 
                 if (!this.collection.get(this.model.id)) {
                     this.collection.add(this.model);
@@ -117,7 +136,6 @@ define(['backbone', 'underscore', 'core/BaseView'], function(Backbone, _, BaseVi
                     this.collection.trigger('change');
                 }
                 
-                // VULNERABILITY: Using alert()
                 alert('Todo saved successfully!');
                 
                 // Reset form with new model

@@ -52,6 +52,44 @@
             dojo.parser.parse();
             console.log('Dojo loaded, initializing Backbone app...');
             
+            // Setup dropdown event handlers
+            setTimeout(function() {
+                var statusFilter = document.getElementById('statusFilter');
+                var priorityFilter = document.getElementById('priorityFilter');
+                var sortSelect = document.getElementById('sortSelect');
+                
+                if (statusFilter) {
+                    statusFilter.addEventListener('change', function() {
+                        var value = this.value;
+                        if (value) {
+                            window.location.hash = 'filter/' + value;
+                        } else {
+                            window.location.hash = 'todos';
+                        }
+                    });
+                }
+                
+                if (priorityFilter) {
+                    priorityFilter.addEventListener('change', function() {
+                        var value = this.value;
+                        if (value) {
+                            window.location.hash = 'priority/' + value;
+                        } else {
+                            window.location.hash = 'todos';
+                        }
+                    });
+                }
+                
+                if (sortSelect) {
+                    sortSelect.addEventListener('change', function() {
+                        var value = this.value;
+                        if (value) {
+                            window.location.hash = 'sort/' + value;
+                        }
+                    });
+                }
+            }, 100);
+            
             // Load Backbone modules using RequireJS
             require([
                 'core/BaseModel',
@@ -59,7 +97,6 @@
                 'core/BaseCollection',
                 'models/Todo',
                 'collections/Todos',
-                'views/TodoFormView',
                 'views/TodoListView',
                 'routers/TodoRouter'
             ], function() {
@@ -77,6 +114,10 @@
         function goBack() {
             window.location.href = '/public/dashboard.html';
         }
+        
+        function goToAddTodo() {
+            window.location.href = '/src/products/todo/pages/add-todo.html';
+        }
     </script>
 </head>
 <body>
@@ -87,16 +128,101 @@
         </div>
         
         <div class="content-section">
-            <button onclick="goBack()" class="back-button">
-                ← Back to Dashboard
-            </button>
+            <div class="action-buttons">
+                <button onclick="goBack()" class="back-button">
+                    ← Back to Dashboard
+                </button>
+                <button onclick="goToAddTodo()" class="add-todo-button">
+                    ➕ Add New Todo
+                </button>
+            </div>
+            
+            <!-- Toolbar for filters, sorts, and stats -->
+            <div class="todo-toolbar">
+                <div class="toolbar-section">
+                    <h3>Filter by Status</h3>
+                    <label for="statusFilter">Select Status:</label>
+                    <select id="statusFilter" class="toolbar-dropdown">
+                        <option value="">All Todos</option>
+                        <option value="Pending">📝 Pending</option>
+                        <option value="In Progress">⏳ In Progress</option>
+                        <option value="Completed">✅ Completed</option>
+                    </select>
+                </div>
+                
+                <div class="toolbar-section">
+                    <h3>Filter by Priority</h3>
+                    <label for="priorityFilter">Select Priority:</label>
+                    <select id="priorityFilter" class="toolbar-dropdown">
+                        <option value="">All Priorities</option>
+                        <option value="High">🔴 High</option>
+                        <option value="Medium">🟡 Medium</option>
+                        <option value="Low">🟢 Low</option>
+                    </select>
+                </div>
+                
+                <div class="toolbar-section">
+                    <h3>Sort</h3>
+                    <label for="sortSelect">Sort By:</label>
+                    <select id="sortSelect" class="toolbar-dropdown">
+                        <option value="">Default</option>
+                        <option value="priority">📊 By Priority</option>
+                        <option value="duedate">📅 By Due Date</option>
+                        <option value="created">🕐 By Created</option>
+                        <option value="multi">🎯 Smart Sort</option>
+                    </select>
+                </div>
+                
+                <div class="toolbar-section toolbar-section-full">
+                    <h3>Search & Quick Actions</h3>
+                    <div class="search-actions-row">
+                        <input type="text" id="search-input" placeholder="Search todos..." class="search-input-inline">
+                        <button onclick="searchTodos()" class="toolbar-btn">Search</button>
+                        <button onclick="window.location.hash='overdue'" class="toolbar-btn">Overdue</button>
+                        <button onclick="window.location.hash='stats'" class="toolbar-btn">Statistics</button>
+                        <button onclick="clearFilters()" class="toolbar-btn">Clear All Filters</button>
+                        <button onclick="location.reload()" class="toolbar-btn">Reload Page</button>
+                    </div>
+                </div>
+            </div>
             
             <div class="todo-layout">
                 <!-- Backbone views will be rendered here -->
-                <div id="todo-form-container"></div>
                 <div id="todo-list-container"></div>
             </div>
         </div>
     </div>
+    
+    <script>
+        // Search functionality
+        function searchTodos() {
+            var query = document.getElementById('search-input').value;
+            if (query && query.trim()) {
+                window.location.hash = 'search/' + encodeURIComponent(query);
+            } else {
+                alert('Please enter a search term');
+            }
+        }
+        
+        // Clear all filters function
+        function clearFilters() {
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('priorityFilter').value = '';
+            document.getElementById('sortSelect').value = '';
+            window.location.hash = 'todos';
+        }
+        
+        // Allow Enter key in search
+        document.addEventListener('DOMContentLoaded', function() {
+            var searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        searchTodos();
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 </html>
